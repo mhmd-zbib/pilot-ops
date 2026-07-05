@@ -13,7 +13,12 @@ from fastapi import FastAPI
 
 from api.core.config import settings
 from api.core.db import Base, engine
-from api.modules import courses  # noqa: F401  register models on Base.metadata
+from api.modules import (
+    chapters,  # noqa: F401  register models on Base.metadata
+    courses,  # noqa: F401  register models on Base.metadata
+    topics,  # noqa: F401  register models on Base.metadata
+    workspaces,  # noqa: F401  register models on Base.metadata
+)
 
 logger = logging.getLogger(__name__)
 
