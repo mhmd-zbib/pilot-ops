@@ -21,6 +21,12 @@ _MAX_BYTES = 10_000_000
 _BACKUP_COUNT = 3
 
 
+_STANDARD_LOG_RECORD_ATTRS = frozenset(vars(logging.LogRecord("", 0, "", 0, "", (), None))) | {
+    "message",
+    "asctime",
+}
+
+
 class JSONFormatter(logging.Formatter):
     """Render each log record as a single JSON line."""
 
@@ -34,9 +40,14 @@ class JSONFormatter(logging.Formatter):
             "environment": settings.environment,
         }
 
-        request_id = getattr(record, "request_id", None) or get_request_id()
-        if request_id is not None:
-            payload["request_id"] = request_id
+        for key, value in record.__dict__.items():
+            if key not in _STANDARD_LOG_RECORD_ATTRS:
+                payload[key] = value
+
+        if "request_id" not in payload:
+            request_id = get_request_id()
+            if request_id is not None:
+                payload["request_id"] = request_id
 
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
