@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Callable
+from typing import Any
 
 import pytest
 from api.core.exceptions import AppError, NotFoundError, register_exception_handlers
@@ -39,12 +40,12 @@ async def test_not_found_error_logs_warning_with_context(
         response = await handler(request, exc)  # type: ignore[misc]
 
     assert response.status_code == 404
-    record = caplog.records[0]
+    record: Any = caplog.records[0]
     assert record.levelname == "WARNING"
-    assert getattr(record, "tag") == "courses.get"
-    assert getattr(record, "error_type") == "NotFoundError"
-    assert getattr(record, "path") == "/api/v1/courses/42"
-    assert getattr(record, "path_params") == {"course_id": "42"}
+    assert record.tag == "courses.get"
+    assert record.error_type == "NotFoundError"
+    assert record.path == "/api/v1/courses/42"
+    assert record.path_params == {"course_id": "42"}
     assert "secret-token" not in caplog.text
 
 
@@ -61,10 +62,10 @@ async def test_unhandled_exception_logs_error(
         response = await handler(request, exc)  # type: ignore[misc]
 
     assert response.status_code == 500
-    record = caplog.records[0]
+    record: Any = caplog.records[0]
     assert record.levelname == "ERROR"
-    assert getattr(record, "tag") == "http.unhandled_exception"
-    assert getattr(record, "error_type") == "RuntimeError"
+    assert record.tag == "http.unhandled_exception"
+    assert record.error_type == "RuntimeError"
 
 
 async def test_validation_error_logs_warning(
@@ -80,6 +81,6 @@ async def test_validation_error_logs_warning(
         response = await handler(request, exc)  # type: ignore[misc]
 
     assert response.status_code == 422
-    record = caplog.records[0]
+    record: Any = caplog.records[0]
     assert record.levelname == "WARNING"
-    assert getattr(record, "tag") == "http.validation_error"
+    assert record.tag == "http.validation_error"
