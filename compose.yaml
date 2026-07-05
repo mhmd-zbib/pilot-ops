@@ -6,7 +6,7 @@ services:
       - "3100:3100"
     volumes:
       - ./infra/observability/loki-config.yaml:/etc/loki/loki-config.yaml:ro
-      - loki-data:/loki
+      - ./docker/data/loki:/loki
     networks:
       - observability
 
@@ -30,15 +30,11 @@ services:
       - "3001:3000"
     volumes:
       - ./infra/observability/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/loki.yaml:ro
-      - grafana-data:/var/lib/grafana
+      - ./docker/data/grafana:/var/lib/grafana
     depends_on:
       - loki
     networks:
       - observability
-
-volumes:
-  loki-data:
-  grafana-data:
 
 networks:
   observability:

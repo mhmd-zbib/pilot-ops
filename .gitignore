@@ -75,6 +75,12 @@ logs/
 *.sqlite3-journal
 *.db
 
+# Docker bind-mounted service data
+docker/data/*
+!docker/data/*/
+docker/data/*/*
+!docker/data/*/.gitkeep
+
 # AI / ML artifacts
 *.ckpt
 *.pt
