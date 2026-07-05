@@ -22,7 +22,7 @@ def get_course(db: Session, owner_id: uuid.UUID, course_id: uuid.UUID) -> Course
     course = repository.get_by_id(db, course_id)
     # Treat another owner's course as nonexistent — don't leak that it exists.
     if course is None or course.owner_id != owner_id:
-        raise NotFoundError("Course not found")
+        raise NotFoundError("Course not found", tag="courses.get")
     return course
 
 

@@ -12,6 +12,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from api.core.log_context import build_log_context
 from api.core.middleware.request_id import REQUEST_ID_HEADER
 
 logger = logging.getLogger(__name__)
@@ -23,9 +24,10 @@ class AppError(Exception):
     status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR
     detail: str = "Internal server error"
 
-    def __init__(self, detail: str | None = None) -> None:
+    def __init__(self, detail: str | None = None, *, tag: str) -> None:
         if detail is not None:
             self.detail = detail
+        self.tag = tag
         super().__init__(self.detail)
 
 
@@ -61,11 +63,37 @@ def _error_body(request: Request, detail: object) -> dict[str, object]:
     }
 
 
+def _log_error(
+    request: Request,
+    *,
+    status_code: int,
+    tag: str,
+    exc: BaseException,
+) -> None:
+    level = (
+        logging.ERROR
+        if status_code >= status.HTTP_500_INTERNAL_SERVER_ERROR
+        else logging.WARNING
+    )
+    logger.log(
+        level,
+        "%s: %s",
+        tag,
+        exc,
+        exc_info=exc,
+        extra={
+            "tag": tag,
+            "error_type": type(exc).__name__,
+            "error_message": str(exc),
+            **build_log_context(request),
+        },
+    )
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
-        if exc.status_code >= status.HTTP_500_INTERNAL_SERVER_ERROR:
-            logger.exception("Unhandled application error: %s", exc.detail)
+        _log_error(request, status_code=exc.status_code, tag=exc.tag, exc=exc)
         return JSONResponse(
             status_code=exc.status_code,
             content=_error_body(request, exc.detail),
@@ -75,7 +103,12 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def handle_validation_error(
         request: Request, exc: RequestValidationError
     ) -> JSONResponse:
-        logger.warning("Request validation failed: %s", exc)
+        _log_error(
+            request,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            tag="http.validation_error",
+            exc=exc,
+        )
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content=_error_body(request, jsonable_encoder(exc.errors())),
@@ -83,8 +116,13 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        _log_error(
+            request,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            tag="http.unhandled_exception",
+            exc=exc,
+        )
         request_id = getattr(request.state, "request_id", None)
-        logger.exception("Unhandled exception", extra={"request_id": request_id})
         headers = {REQUEST_ID_HEADER: request_id} if request_id else None
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

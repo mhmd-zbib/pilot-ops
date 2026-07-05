@@ -8,7 +8,7 @@ Expose shared ones as ``Annotated`` aliases so routes read cleanly, e.g.
 import uuid
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 
 from api.core.config import Settings, get_settings
 
@@ -20,7 +20,8 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 DEV_USER_ID = uuid.UUID("00000000-0000-0000-0000-000000000001")
 
 
-def get_current_user_id() -> uuid.UUID:
+def get_current_user_id(request: Request) -> uuid.UUID:
+    request.state.user_id = DEV_USER_ID
     return DEV_USER_ID
 
 
