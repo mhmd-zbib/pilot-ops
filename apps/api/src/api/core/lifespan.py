@@ -11,13 +11,20 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from api.core.config import settings
+from api.core.db import Base, engine
+from api.modules import courses  # noqa: F401  register models on Base.metadata
+
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info("Lumen API starting up")
-    # TODO: acquire resources here (e.g. app.state.db = await create_pool())
+    # ponytail: dev convenience — auto-create tables locally. Replace with Alembic
+    # migrations before staging/prod (drop this block once migrations exist).
+    if settings.environment == "local":
+        Base.metadata.create_all(bind=engine)
     yield
     # TODO: release resources here
     logger.info("Lumen API shutting down")

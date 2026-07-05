@@ -14,4 +14,8 @@ root, not under the version prefix.
 
 from fastapi import APIRouter
 
+from api.modules.courses import router as courses_router
+
 api_router = APIRouter()
+
+api_router.include_router(courses_router, prefix="/courses", tags=["courses"])
