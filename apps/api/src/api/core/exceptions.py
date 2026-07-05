@@ -8,7 +8,11 @@ have to translate domain failures into HTTP status codes by hand.
 import logging
 
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+
+from api.core.middleware.request_id import REQUEST_ID_HEADER
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +27,11 @@ class AppError(Exception):
         if detail is not None:
             self.detail = detail
         super().__init__(self.detail)
+
+
+class BadRequestError(AppError):
+    status_code = status.HTTP_400_BAD_REQUEST
+    detail = "Bad request"
 
 
 class NotFoundError(AppError):
@@ -45,9 +54,40 @@ class ForbiddenError(AppError):
     detail = "Not allowed"
 
 
+def _error_body(request: Request, detail: object) -> dict[str, object]:
+    return {
+        "detail": detail,
+        "request_id": getattr(request.state, "request_id", None),
+    }
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
         if exc.status_code >= status.HTTP_500_INTERNAL_SERVER_ERROR:
             logger.exception("Unhandled application error: %s", exc.detail)
-        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=_error_body(request, exc.detail),
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        logger.warning("Request validation failed: %s", exc)
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content=_error_body(request, jsonable_encoder(exc.errors())),
+        )
+
+    @app.exception_handler(Exception)
+    async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", None)
+        logger.exception("Unhandled exception", extra={"request_id": request_id})
+        headers = {REQUEST_ID_HEADER: request_id} if request_id else None
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content=_error_body(request, "Internal server error"),
+            headers=headers,
+        )

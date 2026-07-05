@@ -8,7 +8,7 @@ from fastapi import APIRouter
 
 from api.core.config import settings
 from api.modules.health import service
-from api.modules.health.schemas import HealthResponse
+from api.modules.health.dto import HealthResponse
 
 router = APIRouter(tags=["meta"])
 

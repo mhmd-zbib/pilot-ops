@@ -7,12 +7,20 @@ single request end to end (foundation for tracing).
 
 import uuid
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
 REQUEST_ID_HEADER = "X-Request-ID"
+
+_request_id_ctx: ContextVar[str | None] = ContextVar("request_id", default=None)
+
+
+def get_request_id() -> str | None:
+    """Return the current request's id, or None outside a request scope."""
+    return _request_id_ctx.get()
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
@@ -23,6 +31,10 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
     ) -> Response:
         request_id = request.headers.get(REQUEST_ID_HEADER) or str(uuid.uuid4())
         request.state.request_id = request_id
-        response = await call_next(request)
-        response.headers[REQUEST_ID_HEADER] = request_id
-        return response
+        token = _request_id_ctx.set(request_id)
+        try:
+            response = await call_next(request)
+            response.headers[REQUEST_ID_HEADER] = request_id
+            return response
+        finally:
+            _request_id_ctx.reset(token)

@@ -8,6 +8,7 @@ Loaded once from environment variables (prefix ``API_``) and an optional
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["local", "staging", "production"]
@@ -26,6 +27,7 @@ class Settings(BaseSettings):
     version: str = "0.1.0"
     environment: Environment = "local"
     debug: bool = False
+    log_level: str = "INFO"
 
     # Server
     host: str = "0.0.0.0"
@@ -35,7 +37,9 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
 
     # Database
-    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/lumen"
+    database_url: SecretStr = SecretStr(
+        "postgresql+psycopg://postgres:postgres@localhost:5432/lumen"
+    )
 
     # CORS — list of allowed origins (use ["*"] only for local development)
     cors_origins: list[str] = ["*"]

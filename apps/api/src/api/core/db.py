@@ -13,7 +13,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from api.core.config import settings
 
-engine = create_engine(settings.database_url)
+engine = create_engine(settings.database_url.get_secret_value())
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 

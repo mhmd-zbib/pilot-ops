@@ -70,6 +70,7 @@ ipython_config.py
 
 # Logs / databases
 *.log
+logs/
 *.sqlite3
 *.sqlite3-journal
 *.db

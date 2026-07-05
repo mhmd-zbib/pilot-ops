@@ -1,4 +1,4 @@
-"""Health module response schemas."""
+"""Health probe response schema."""
 
 from pydantic import BaseModel
 
