@@ -1,4 +1,4 @@
-"""Courses module: create and manage study workspaces (courses)."""
+"""Courses module: subjects that live inside a workspace."""
 
 from api.modules.courses.router import router
 

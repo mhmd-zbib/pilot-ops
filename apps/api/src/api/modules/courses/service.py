@@ -1,4 +1,4 @@
-"""Course business logic — CRUD scoped to the owning user."""
+"""Course business logic — CRUD scoped to a workspace the caller owns."""
 
 import uuid
 
@@ -8,14 +8,19 @@ from api.core.exceptions import NotFoundError
 from api.modules.courses import repository
 from api.modules.courses.dto import CourseCreate
 from api.modules.courses.entity import Course
+from api.modules.workspaces import service as workspace_service
 
 
-def create_course(db: Session, owner_id: uuid.UUID, data: CourseCreate) -> Course:
-    return repository.create(db, owner_id, data.name)
+def create_course(
+    db: Session, owner_id: uuid.UUID, workspace_id: uuid.UUID, data: CourseCreate
+) -> Course:
+    workspace = workspace_service.get_workspace(db, owner_id, workspace_id)
+    return repository.create(db, workspace.id, workspace.owner_id, data.name)
 
 
-def list_courses(db: Session, owner_id: uuid.UUID) -> list[Course]:
-    return repository.list_by_owner(db, owner_id)
+def list_courses(db: Session, owner_id: uuid.UUID, workspace_id: uuid.UUID) -> list[Course]:
+    workspace = workspace_service.get_workspace(db, owner_id, workspace_id)
+    return repository.list_by_workspace(db, workspace.id)
 
 
 def get_course(db: Session, owner_id: uuid.UUID, course_id: uuid.UUID) -> Course:

@@ -8,19 +8,19 @@ from sqlalchemy.orm import Session
 from api.modules.courses.entity import Course
 
 
-def create(db: Session, owner_id: uuid.UUID, name: str) -> Course:
-    course = Course(owner_id=owner_id, name=name)
+def create(db: Session, workspace_id: uuid.UUID, owner_id: uuid.UUID, name: str) -> Course:
+    course = Course(workspace_id=workspace_id, owner_id=owner_id, name=name)
     db.add(course)
     db.commit()
     db.refresh(course)
     return course
 
 
-def list_by_owner(db: Session, owner_id: uuid.UUID) -> list[Course]:
+def list_by_workspace(db: Session, workspace_id: uuid.UUID) -> list[Course]:
     stmt = (
         select(Course)
-        .where(Course.owner_id == owner_id)
-        .order_by(Course.created_at.desc())
+        .where(Course.workspace_id == workspace_id)
+        .order_by(Course.created_at.asc())
     )
     return list(db.scalars(stmt))
 
@@ -30,5 +30,5 @@ def get_by_id(db: Session, course_id: uuid.UUID) -> Course | None:
 
 
 def delete(db: Session, course: Course) -> None:
-    db.delete(course)
+    db.delete(course) 
     db.commit()
